@@ -21,7 +21,7 @@ body {
   font: 18px/1.45 system-ui, sans-serif;
 }
 body[data-state="quiet"] { --state: var(--good); }
-body[data-state="checking"], body[data-state="learning"] { --state: var(--warning); }
+body[data-state="checking"], body[data-state="learning"], body[data-state="paused"] { --state: var(--warning); }
 body[data-state="noise"] { --state: var(--level); }
 body[data-state="deaf"] { --state: var(--critical); }
 

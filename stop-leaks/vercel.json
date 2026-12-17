@@ -3,7 +3,7 @@
   "framework": "fastapi",
   "regions": ["iad1"],
   "functions": {
-    "app.py": {
+    "server/app.py": {
       "maxDuration": 300,
       "excludeFiles": "{public,tests,tests_server,tools,node_modules}/**"
     }

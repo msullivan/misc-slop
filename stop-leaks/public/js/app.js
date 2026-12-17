@@ -17,6 +17,7 @@ const MAX_ROWS = 200;
 
 const REASONS = {
   stopped: 'stopped by you',
+  paused: 'paused by you',
   'page-closed': 'the page was closed, reloaded, or the device shut down',
   interrupted: 'the page or its audio was suspended',
   opening: 'the microphone was being reopened',
@@ -102,7 +103,7 @@ function begin() {
   recorder.start(Date.now());
   // The wake lock must be asked for within the tap, before anything is awaited.
   screenLock.acquire();
-  microphone.start();
+  if (!store.live.paused) microphone.start();
   render();
 }
 
@@ -124,7 +125,8 @@ function render() {
   $('start').hidden = on;
   $('live').hidden = !on;
   $('listening-buttons').hidden = !on;
-  $('resume').hidden = view.state !== 'deaf';
+  $('resume').hidden = view.state !== 'deaf' && view.state !== 'paused';
+  $('pause').hidden = view.state === 'paused';
   renderWarnings(on);
   if (on) renderLevel(view.state);
   renderLog();
@@ -137,6 +139,10 @@ function describe(now) {
     return gap
       ? { state: 'off', headline: 'Stopped', detail: `Not listening since ${clock(gap.start)}.` }
       : { state: 'off', headline: 'stop-leaks', detail: '' };
+  }
+  if (store.live.paused) {
+    const gap = store.current('gap');
+    return { state: 'paused', headline: 'Paused', detail: `${gap ? `Since ${clock(gap.start)}. ` : ''}Not listening, and nothing is being logged. The link stays the same.` };
   }
   if (!microphone.hearing) {
     const { problem } = microphone;
@@ -201,11 +207,12 @@ const share = (db) => Math.min(1, Math.max(0, db / SCALE_DB));
 function renderLevel(state) {
   const { triggerDb } = recorder.config;
   const { score } = recorder.detector.status;
-  const known = state !== 'deaf' && score !== null;
+  const deaf = state === 'deaf' || state === 'paused';
+  const known = !deaf && score !== null;
   $('fill').style.width = `${known ? share(score) * 100 : 0}%`;
   $('trigger').style.left = `${share(triggerDb) * 100}%`;
   const parts = [known ? `${Math.max(0, score).toFixed(1)} dB above background, triggers at ${triggerDb} dB` : `Triggers at ${triggerDb} dB above background`];
-  if (state !== 'deaf' && rms !== null) parts.push(`room level ${Math.round(rms)} dBFS`);
+  if (!deaf && rms !== null) parts.push(`room level ${Math.round(rms)} dBFS`);
   if (screenLock.held) parts.push('screen kept awake');
   setText($('reading'), parts.join(' · '));
   drawHistory(triggerDb);
@@ -422,7 +429,21 @@ async function main() {
   wireSlider('sensitivity', 'triggerDb', 'dB above background');
   wireSlider('persist', 'persistSec', 's');
   $('start').onclick = begin;
-  $('resume').onclick = () => { microphone.tick(true); render(); };
+  $('resume').onclick = () => {
+    if (store.live.paused) {
+      recorder.resume(Date.now());
+      screenLock.acquire();
+      microphone.start();
+    } else {
+      microphone.tick(true);
+    }
+    render();
+  };
+  $('pause').onclick = () => {
+    recorder.pause(Date.now());
+    microphone.stop();
+    render();
+  };
   $('stop').onclick = () => {
     recorder.stop(Date.now());
     microphone.stop();

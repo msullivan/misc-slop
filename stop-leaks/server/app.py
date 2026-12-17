@@ -1,6 +1,7 @@
 """API for stop-leaks. See SERVER.md.
 
-Vercel finds `app` here by itself, and serves public/ without our help.
+pyproject.toml names `app` here as the entrypoint for Vercel, which serves
+public/ without our help.
 To run it locally with the pages as well: uvicorn server.dev:app
 """
 

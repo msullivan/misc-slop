@@ -23,8 +23,8 @@ Vercel's Neon integration sets the first two. No secrets of our own.
    `psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -1 -f server/schema.sql`
 2. Deploy this directory as the Vercel project `stop-leaks` (`vercel deploy`,
    then `vercel deploy --prod`). `vercel.json` sets the function to 300 s, the
-   Hobby maximum, in `iad1` beside the database. Vercel finds `app` in `app.py`
-   and serves `public/` itself.
+   Hobby maximum, in `iad1` beside the database. `pyproject.toml` names `app` in
+   `server/app.py` as the entrypoint, and Vercel serves `public/` itself.
 3. Check: `curl -i -H 'X-Session: 0123456789' https://<host>/api/poll` should
    answer at once with `"state": "unregistered"`. Then start a recording and
    open its link.

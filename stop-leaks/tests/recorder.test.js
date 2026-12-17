@@ -172,3 +172,34 @@ test('a microphone that never arrives is a gap from the start', () => {
   p.recorder.tick(T0 + 5000, 'mic-denied');
   assert.deepEqual(p.log(), [['note', 0, 0, 'started'], ['gap', 0, null, 'mic-denied']]);
 });
+
+test('a pause is a gap that keeps the session, and is announced as a pause', () => {
+  const database = new FakeDatabase();
+  const p = page(database);
+  const said = [];
+  p.store.subscribe((change, d) => { if (/listening|session/.test(change)) said.push(`${change}${d.reason ? `:${d.reason}` : ''}`); });
+  p.recorder.start(T0);
+  p.feed(0, 60, QUIET);
+  const { session } = p.store.live;
+  p.recorder.pause(T0 + 60000);
+  p.feed(60, 62, LEAK); // frames already on their way are not heard
+  p.recorder.tick(T0 + 100000, 'no-sound');
+  assert.deepEqual(p.log().at(-1), ['gap', 60, null, 'paused']);
+
+  // A reload in the middle stays paused, in the same session.
+  const q = page(database);
+  q.store.subscribe((change, d) => { if (/listening|session/.test(change)) said.push(`${change}${d.reason ? `:${d.reason}` : ''}`); });
+  q.recorder.start(T0 + 110000);
+  assert.equal(q.store.live.paused, true);
+  assert.equal(q.store.live.session, session);
+
+  q.recorder.resume(T0 + 120000);
+  q.feed(120, 150, QUIET);
+  q.feed(150, 180, LEAK);
+  q.feed(180, 200, QUIET);
+  assert.deepEqual(q.log().filter(([kind]) => kind === 'gap'), [['gap', 60, 120, 'paused']]);
+  const noise = q.log().filter(([kind]) => kind === 'noise');
+  assert.equal(noise.length, 1);
+  assert.ok(Math.abs(noise[0][1] - 150) <= 1 && Math.abs(noise[0][2] - 180) <= 1, JSON.stringify(noise));
+  assert.deepEqual(said, ['session-start', 'listening', 'not-listening:paused', 'session-resume', 'not-listening:paused', 'listening']);
+});

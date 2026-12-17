@@ -13,3 +13,6 @@ dev = ["httpx", "pillow", "pytest", "uvicorn", "zxing-cpp"]
 
 [tool.uv]
 package = false
+
+[tool.vercel]
+entrypoint = "server.app:app"

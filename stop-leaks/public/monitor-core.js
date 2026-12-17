@@ -4,6 +4,7 @@
 export const REASONS = {
   'not-started': 'it has not got the microphone yet',
   'page-closed': 'the page was closed or reloaded',
+  paused: 'it was paused on the device',
   interrupted: 'the page or its audio was suspended',
   opening: 'the microphone was being reopened',
   'audio-suspended': 'the browser suspended audio',
@@ -101,7 +102,8 @@ export class Announcer {
       }
     }
 
-    const state = status.reason === 'starting' && status.state === 'interrupted' ? 'starting' : status.state;
+    // Neither starting nor a pause is trouble: somebody at the device chose it.
+    const state = status.state === 'interrupted' && ['starting', 'paused'].includes(status.reason) ? status.reason : status.state;
     if (!first && state !== this.state && TROUBLE[state]) {
       notices.push({ tag: 'state', ...TROUBLE[state](status, noise) });
     }

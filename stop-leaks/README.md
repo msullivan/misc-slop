@@ -132,7 +132,7 @@ epoch milliseconds.
 | `startKnown` | noise | `false` means it was already running at `start`, when listening began |
 | `endReason` | noise | `null` while open, then `stopped`, `lost` (listening broke off) or `new-normal` (you accepted it as background). `endKnown` is true only for `stopped` |
 | `level`, `peak` | noise | average and highest dB above background |
-| `reason` | gap | `stopped` (by you), `page-closed`, `interrupted`, `audio-suspended`, `mic-ended`, `mic-muted`, `mic-denied`, `mic-busy`, `mic-timeout`, `mic-failed`, `no-mic`, `no-sound`, `opening` |
+| `reason` | gap | `stopped` (by you), `paused` (by you, session kept), `page-closed`, `interrupted`, `audio-suspended`, `mic-ended`, `mic-muted`, `mic-denied`, `mic-busy`, `mic-timeout`, `mic-failed`, `no-mic`, `no-sound`, `opening` |
 | `note` | note | `started` (a session began), `learned` (background, `start` to `end`) or `quieter` |
 | `unsteady` | note `learned` | `true` if the room was too noisy to learn from well |
 

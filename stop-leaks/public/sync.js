@@ -164,7 +164,7 @@ export class Sync {
   _status() {
     const r = this.reported;
     if (!r) return null;
-    if (!r.listening && performance.now() - r.at < BLIP_MS) return this.delivered && JSON.parse(this.delivered);
+    if (!r.listening && r.reason !== 'paused' && performance.now() - r.at < BLIP_MS) return this.delivered && JSON.parse(this.delivered);
     return { listening: r.listening, reason: r.listening ? null : r.reason };
   }
 

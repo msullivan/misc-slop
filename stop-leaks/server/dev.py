@@ -7,6 +7,6 @@ from pathlib import Path
 
 from fastapi.staticfiles import StaticFiles
 
-from app import app
+from server.app import app
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent.parent / "public", html=True))

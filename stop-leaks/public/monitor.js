@@ -283,6 +283,7 @@ function describe() {
       return { state: 'deaf', headline: 'Device not heard from', detail: `Since ${clock(status.last_seen_ms)}. Its battery may be flat or its network down.${noise ? ` A noise was running, since ${clock(noise.start_ms)}.` : ''}` };
     case 'interrupted':
       if (status.reason === 'starting') return { state: 'waiting', headline: 'Starting', detail: 'The device is about to listen.' };
+      if (status.reason === 'paused') return { state: 'waiting', headline: 'Paused', detail: `Paused on the device at ${clock(status.since_ms)}. Nothing is being listened for until it is resumed there.` };
       return { state: 'deaf', headline: 'Not listening', detail: `Since ${clock(status.since_ms)}${REASONS[status.reason] ? `: ${REASONS[status.reason]}` : ''}.` };
     case 'ended':
       return { state: 'waiting', headline: 'Finished', detail: `Listening was stopped at ${clock(status.since_ms)}. The next recording has a new link.` };
