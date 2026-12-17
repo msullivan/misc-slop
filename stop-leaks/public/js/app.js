@@ -203,7 +203,7 @@ function renderWarnings(on) {
         : 'The server has not been reached yet, so the link will not work until it is. The log is kept on this device.');
     }
     const learned = store.records.findLast((r) => r.note === 'learned');
-    if (learned?.unsteady && recorder.detector.background) list.push('The room was not steady while the background was being learned. When it is quiet, press "This is the new normal" to learn again.');
+    if (learned?.unsteady && recorder.detector.background) list.push('The room was not steady while the background was being learned. When it is quiet, press "Recalibrate to current noise" to learn again.');
   }
   const key = list.join('\n');
   if ($('warnings').dataset.key === key) return;

@@ -97,7 +97,7 @@ export class Detector {
     return out;
   }
 
-  // "This is the new normal": end any open event and learn the background afresh.
+  // "Recalibrate to current noise": end any open event and learn the background afresh.
   relearn(t) {
     const out = this.event ? [this._end(t, 'new-normal')] : [];
     this._reset();

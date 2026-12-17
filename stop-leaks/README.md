@@ -62,8 +62,7 @@ learned background.
 - The background is learned in the first 20 seconds. It then follows slow
   changes, but is frozen while a noise is being logged, so a long leak cannot
   fade into it.
-- If the room changes for good, the event stays open until you press "This is
-  the new normal", which closes it and learns again.
+- If the room changes for good, the event stays open until you press "Recalibrate to current noise", which closes it and learns again.
 - A noise already running at the start is taken as normal. When it stops, the
   log says the room got quieter, and its next start is logged.
 
