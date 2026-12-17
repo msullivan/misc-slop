@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<meta name="referrer" content="no-referrer">
+<title>stop-leaks monitor</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="monitor.css">
+</head>
+<body data-state="waiting">
+
+<main id="home" hidden>
+  <section>
+    <h1>stop-leaks monitor</h1>
+    <form id="open">
+      <label for="code">Code shown on the listening device</label>
+      <div class="field">
+        <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-12345" required>
+        <button class="primary">Follow</button>
+      </div>
+      <p id="code-problem" role="alert"></p>
+    </form>
+  </section>
+  <section id="recent" hidden>
+    <h2>Opened here before</h2>
+    <ul id="recent-list"></ul>
+  </section>
+</main>
+
+<main id="watch" hidden>
+  <section id="now">
+    <div id="state" role="status"><span id="icon" aria-hidden="true"></span><span id="headline"></span></div>
+    <p id="detail"></p>
+    <button id="again" class="primary" hidden></button>
+    <p id="which"></p>
+  </section>
+
+  <section id="notify">
+    <h2>Notifications</h2>
+    <p id="notify-state"></p>
+    <div class="field">
+      <button id="notify-on" class="primary" hidden>Turn on notifications</button>
+      <button id="notify-test" hidden>Send a test</button>
+    </div>
+    <label id="min-label">Only for noises that last at least <input id="min-seconds" type="number" min="0" max="86400" step="1" inputmode="numeric"> seconds</label>
+  </section>
+
+  <section id="log">
+    <h2>Log</h2>
+    <p id="summary"></p>
+    <div id="entries"></div>
+  </section>
+</main>
+
+<noscript>This page needs JavaScript.</noscript>
+<script type="module" src="monitor.js"></script>
+</body>
+</html>

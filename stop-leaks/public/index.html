@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101010">
+<title>stop-leaks</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-state="off">
+
+<main>
+  <section id="now">
+    <div id="state" role="status"><span id="icon" aria-hidden="true"></span><span id="headline">stop-leaks</span></div>
+    <p id="detail"></p>
+
+    <div id="intro">
+      <p>Listens for a new steady noise, such as running water, and logs when it starts and stops. Sound is analysed on this device, and no audio is recorded or sent. The times in the log are sent to the server, so you can follow them from another device with the link shown after you press Start.</p>
+      <ol>
+        <li>Put the device where it will stay, screen on, with nothing covering it.</li>
+        <li>Make sure the noise is <b>not</b> running. The first 20 seconds teach the page what normal sounds like, and it cannot tell that a noise already running is unusual.</li>
+        <li>Press Start, allow the microphone, and leave quietly.</li>
+      </ol>
+    </div>
+
+    <button id="start" class="primary">Start listening</button>
+    <button id="resume" class="primary" hidden>Tap to resume listening</button>
+
+    <div id="live" hidden>
+      <div id="meter" role="img" aria-label="Level above background">
+        <div id="fill"></div>
+        <div id="trigger"></div>
+      </div>
+      <p id="reading"></p>
+      <canvas id="history" role="img" aria-label="Level above background over the last ten minutes"></canvas>
+    </div>
+
+    <ul id="warnings"></ul>
+
+    <!-- For a QR code and short link to follow this session from elsewhere. -->
+    <div id="share" hidden></div>
+  </section>
+
+  <section id="controls">
+    <label for="sensitivity">Trigger <output id="sensitivity-value"></output></label>
+    <input id="sensitivity" type="range" min="2" max="15" step="0.5">
+    <div class="ends"><span>Catches fainter noise</span><span>Fewer false alarms</span></div>
+
+    <label for="persist">Must last <output id="persist-value"></output></label>
+    <input id="persist" type="range" min="3" max="120" step="1">
+    <div class="ends"><span>Short refills count</span><span>Only long runs</span></div>
+
+    <div class="buttons" id="listening-buttons" hidden>
+      <button id="dim">Dim screen</button>
+      <button id="relearn">This is the new normal</button>
+      <button id="stop">Stop</button>
+    </div>
+  </section>
+
+  <section id="log">
+    <h2>Log</h2>
+    <p id="summary"></p>
+    <div id="entries"></div>
+    <p id="more"></p>
+    <div class="buttons">
+      <button id="export">Export CSV</button>
+      <button id="clear">Clear log</button>
+    </div>
+  </section>
+</main>
+
+<div id="dimmed" hidden>
+  <div id="dim-headline"></div>
+  <div id="dim-detail"></div>
+  <div id="dim-hint">Tap for full view</div>
+</div>
+
+<dialog id="confirm-clear">
+  <p>Delete everything in the log? This cannot be undone.</p>
+  <form method="dialog" class="buttons">
+    <button value="no" autofocus>Keep it</button>
+    <button value="yes" class="danger">Delete</button>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

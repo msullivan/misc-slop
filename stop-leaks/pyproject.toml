@@ -1,0 +1,15 @@
+[project]
+name = "stop-leaks"
+version = "0.1.0"
+description = "Receives events from the listening page and passes them on to monitors"
+requires-python = ">=3.12"
+dependencies = [
+    "asyncpg>=0.32,<0.33",
+    "fastapi>=0.168,<1",
+]
+
+[dependency-groups]
+dev = ["httpx", "pillow", "pytest", "uvicorn", "zxing-cpp"]
+
+[tool.uv]
+package = false
