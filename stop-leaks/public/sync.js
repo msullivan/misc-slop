@@ -12,6 +12,7 @@ const HEARTBEAT_MS = 60_000; // the server gives up on us after 150 s
 const BLIP_MS = 10_000; // not listening for less than this is not reported
 const TIMEOUT_MS = 30_000; // the database may have to wake up
 const BATCH = 50; // the server's limit
+const ABSENT_MS = 10 * 60_000; // how often to look for a server that is not there
 
 // The only place that knows both the page's record format (README.md) and the
 // server's (server/ingest.py).
@@ -53,6 +54,7 @@ export class Sync {
     this.sentAt = -Infinity; // times here are performance.now(), which never jumps
     this.changedAt = null;
     this.failures = 0;
+    this.absent = false; // these pages are being served without the API
     this.retryAt = 0;
     this.lastOk = null;
     this.limit = BATCH;
@@ -84,13 +86,16 @@ export class Sync {
     return s && { id: s.id, text: formatId(s.id), link: linkTo(s.id), startedAt: s.startedAt };
   }
 
-  // state: 'idle', 'ok', 'failing' (will retry) or 'refused' (will not)
+  // state: 'idle', 'ok', 'failing' (will retry), 'absent' (there is no server
+  // here; will look again now and then) or 'refused' (will not retry)
+  // failures: attempts that have failed in a row
   // registered: whether the link works yet
   // pending: records not delivered yet
   get info() {
     const s = this._active;
     return {
-      state: s?.refused ? 'refused' : this.failures ? 'failing' : s ? 'ok' : 'idle',
+      state: s?.refused ? 'refused' : this.absent ? 'absent' : this.failures ? 'failing' : s ? 'ok' : 'idle',
+      failures: this.failures,
       registered: Boolean(s?.registered),
       pending: this.sessions.reduce((n, { outbox }) => n + Object.keys(outbox).length, 0),
       lastOk: this.lastOk,
@@ -200,6 +205,7 @@ export class Sync {
     this.sentAt = performance.now();
     if (!session.ended) this.changedAt = null;
     let batch = [];
+    const registering = !session.registered;
     try {
       if (!session.registered) {
         await this._post('session', session, { started_ms: session.startedAt, sent_ms: Date.now() });
@@ -221,10 +227,11 @@ export class Sync {
       }
       if (batch.length === waiting.length) this.limit = BATCH;
       this.failures = 0;
+      this.absent = false;
       this.retryAt = 0;
       this.lastOk = Date.now();
     } catch (error) {
-      this._failed(error, session, batch);
+      this._failed(error, session, batch, registering);
     }
     this._save();
     this.sending = false;
@@ -237,9 +244,18 @@ export class Sync {
     for (const { id, rev } of batch) if (session.outbox[id]?.rev === rev) delete session.outbox[id];
   }
 
-  _failed(error, session, batch) {
+  _failed(error, session, batch, registering) {
     console.warn('sync:', error.message);
     if (!session.ended) this.changedAt ??= performance.now();
+    if (registering && error.foreign && [404, 405, 501].includes(error.status)) {
+      // A plain file server answered: a copy of these pages put up without the
+      // API. Our own server says no in JSON. Look again only now and then, in
+      // case it was a deployment on its way in.
+      this.absent = true;
+      this.failures++;
+      this.retryAt = performance.now() + ABSENT_MS;
+      return;
+    }
     if ([400, 413, 422].includes(error.status) && batch.length) {
       // Something in there will never be accepted. Find it and let it go, so
       // that it does not hold up the rest.
@@ -272,7 +288,11 @@ export class Sync {
       });
       const answer = await response.json().catch(() => null);
       // Anything else that answers 200, such as a login page, is not our server.
-      if (!response.ok || !answer?.ok) throw new Refused(response.ok ? 0 : response.status, `${response.status} ${answer?.error ?? ''}`);
+      if (!response.ok || !answer?.ok) {
+        const refused = new Refused(response.ok ? 0 : response.status, `${response.status} ${answer?.error ?? ''}`);
+        refused.foreign = typeof answer?.error !== 'string'; // not in our server's words
+        throw refused;
+      }
     } finally {
       clearTimeout(timer);
     }

@@ -82,6 +82,7 @@ const screenLock = {
 
 let store;
 let recorder;
+let sync;
 const points = []; // { t, score } for the history chart
 let rms = null;
 
@@ -192,6 +193,14 @@ function renderWarnings(on) {
       const { on: left, unreported } = microphone.processing;
       if (left.length) list.push(`The browser left ${left.map((n) => PROCESSING[n]).join(' and ')} on. That can remove a steady hiss, so faint leaks may be missed.`);
       else if (unreported.includes('echoCancellation')) list.push('The browser does not say whether its voice processing is off. If it is on, faint leaks may be missed.');
+    }
+    const { state, registered, failures } = sync.info;
+    if (state === 'absent') list.push('There is no server behind this copy of the page, so this recording cannot be followed from another device. The log on this device works as usual.');
+    else if (state === 'refused') list.push('The server refused this recording, so it cannot be followed from another device. The log on this device works as usual.');
+    else if (state === 'failing' && failures > 1) {
+      list.push(registered
+        ? 'The server cannot be reached. The log is kept on this device, and is sent when the server is back.'
+        : 'The server has not been reached yet, so the link will not work until it is. The log is kept on this device.');
     }
     const learned = store.records.findLast((r) => r.note === 'learned');
     if (learned?.unsteady && recorder.detector.background) list.push('The room was not steady while the background was being learned. When it is quiet, press "This is the new normal" to learn again.');
@@ -410,11 +419,12 @@ async function main() {
   const saved = await database.load();
   store = new Store(database, saved);
   // Passes the log on to the server, and shows the link for following it.
-  const sync = new Sync({
+  sync = new Sync({
     saved: saved.get('sync'),
     save: (state) => database.set('sync', state),
     onchange: () => {
-      $('share').hidden = !sync.session;
+      // No link is offered where there is no server for it to lead to.
+      $('share').hidden = !sync.session || sync.info.state === 'absent';
       showShare($('share'), sync.session);
     },
   });
