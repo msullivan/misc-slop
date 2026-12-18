@@ -1,7 +1,7 @@
 // The monitor page. It always has one request waiting at the server, which is
 // answered when something changes, and then asks again.
 
-import { Announcer, REASONS, clock, currentNoise, length } from './monitor-core.js';
+import { Announcer, REASONS, clock, currentNoise, length, loudness } from './monitor-core.js';
 import { formatId, parseId } from './session-id.js';
 
 const $ = (id) => document.getElementById(id);
@@ -288,7 +288,7 @@ function describe() {
     case 'ended':
       return { state: 'waiting', headline: 'Finished', detail: `Listening was stopped at ${clock(status.since_ms)}. The next recording has a new link.` };
   }
-  if (noise) return { state: 'noise', headline: `Noise ${stopwatch(watch.serverNow - at(noise.start_ms))}`, title: `Noise since ${clock(noise.start_ms)}`, detail: `${noise.start_known === false ? 'Already running at' : 'Since'} ${clock(noise.start_ms)}.`, running: true };
+  if (noise) return { state: 'noise', headline: `Noise ${stopwatch(watch.serverNow - at(noise.start_ms))}`, title: `Noise since ${clock(noise.start_ms)}`, detail: `${noise.start_known === false ? 'Already running at' : 'Since'} ${clock(noise.start_ms)}.${loudness(noise) ? ` So far ${loudness(noise)}.` : ''}`, running: true };
   const last = [...watch.records.values()].filter((r) => r.kind === 'noise').sort((a, b) => b.start_ms - a.start_ms)[0];
   return { state: 'quiet', headline: 'Quiet', detail: last ? `Listening. Last noise ended ${clock(last.end_ms)}, after ${length(last.end_ms - last.start_ms)}.` : 'Listening. No noise so far.' };
 }
@@ -375,7 +375,7 @@ function row(r, live) {
   if (!noise) about.push(`Not listening: ${REASONS[r.reason] ?? r.reason}`);
   else {
     about.push(open && live ? 'Noise, in progress' : 'Noise');
-    if (!open && Number.isFinite(r.record.level)) about.push(`${Math.round(r.record.level)} dB above background`);
+    if (loudness(r)) about.push(open && live ? `so far ${loudness(r)}` : loudness(r));
     if (r.start_known === false) about.push('already running when listening began');
     if (r.reason === 'new-normal') about.push(`still running at ${clock(r.end_ms)}, when it was marked as normal`);
     else if (r.end_known === false) about.push(`still running when listening broke off at ${clock(r.end_ms)}`);

@@ -52,6 +52,9 @@ function stopwatch(ms) {
   const two = (n) => String(n).padStart(2, '0');
   return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
+// A level in dB above background. Small ones are worth a decimal.
+const db = (v) => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+const loudness = ({ level, peak }) => `${db(level)} dB average, ${db(peak)} dB peak above background`;
 // Assigning only on change keeps the browser from repainting for nothing.
 function setText(el, text) {
   if (el.textContent !== text) el.textContent = text;
@@ -168,11 +171,11 @@ function describe(now) {
     };
   }
   if (status.phase === 'noise') {
-    const { startKnown, level } = detector.event;
+    const { startKnown } = detector.event;
     return {
       state: 'noise',
       headline: `Noise ${stopwatch(now - status.since)}`,
-      detail: `${startKnown ? 'Since' : 'Already running at'} ${clock(status.since)}, about ${Math.round(level)} dB above background.`,
+      detail: `${startKnown ? 'Since' : 'Already running at'} ${clock(status.since)}. So far ${loudness(detector.event)}.`,
     };
   }
   const last = store.records.findLast((r) => r.kind === 'noise');
@@ -361,7 +364,7 @@ function row(r) {
     return li;
   }
   const about = [];
-  if (r.end !== null) about.push(`${Math.round(r.level)} dB above background`);
+  if (r.end !== null) about.push(loudness(r));
   if (!r.startKnown) about.push('already running when listening began');
   if (r.endReason === 'lost') about.push(`end unknown: still running when listening broke off at ${clock(r.end)}`);
   if (r.endReason === 'new-normal') about.push(`still running at ${clock(r.end)}, when you marked it as normal`);

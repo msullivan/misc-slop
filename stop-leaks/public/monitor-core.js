@@ -27,6 +27,16 @@ export function length(ms) {
   return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
 }
 
+// A level in dB above background. Small ones are worth a decimal.
+export const db = (v) => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+
+// "5.5 dB average, 9.6 dB peak above background", or null if not known.
+export function loudness(r) {
+  const { level, peak } = r.record ?? {};
+  if (!Number.isFinite(level)) return null;
+  return `${db(level)} dB average${Number.isFinite(peak) ? `, ${db(peak)} dB peak` : ''} above background`;
+}
+
 // The noise that is going on, going by the latest records, or null. Records
 // left open before the newest one can only be leftovers.
 export function currentNoise(records) {

@@ -133,14 +133,15 @@ export class Sync {
 
   _record(change, record) {
     // Updates come every few seconds, and only with details of an open noise.
-    if (change === 'update') return;
+    // The exception is sent, so that monitors can show how loud it is so far.
+    if (change === 'update' && record.kind !== 'noise') return;
     // Open records are removed if they prove false. Others, to make room.
     if (change === 'remove' && record.end !== null) return;
     // The time between sessions has no session, and is of no interest.
     const session = this.sessions.find((s) => s.local === record.session);
     if (!session) return;
     session.outbox[record.id] = toWire(record, this._nextRev(session), change === 'remove');
-    this._changed();
+    this._changed(change !== 'update');
   }
 
   get _active() {
@@ -156,11 +157,11 @@ export class Sync {
     this.save(structuredClone({ sessions: this.sessions }));
   }
 
-  _changed() {
+  // hurry: news that is worth cutting a long wait between retries short for.
+  _changed(hurry = true) {
     this._save();
     this.changedAt ??= performance.now();
-    // Worth a try before a long wait is over.
-    this.retryAt = Math.min(this.retryAt, this.sentAt + 5000);
+    if (hurry) this.retryAt = Math.min(this.retryAt, this.sentAt + 5000);
     this._plan();
     this.onchange();
   }
