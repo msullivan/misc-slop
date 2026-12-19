@@ -1,0 +1,72 @@
+# Sokoban level 4b: NetHack 5.0.0 dat/soko1-2.lua, with the
+# solution from the NetHack wiki adapted to the rolling boulder traps.
+# Letters are boulders, ^ holes, ~ rolling boulder traps, > where you arrive.
+# Direction words in {braces} are swapped when the level is flipped.
+level: 4b
+file: soko1-2.lua
+order: 4
+hole: hole
+wiki: https://nethackwiki.com/wiki/Sokoban_Level_4b
+
+map:
+  ------------------------
+  |..~^^^^^^^^^^^^^^^^^^.|
+  |..-------------------.|
+----.|    -----        |.|
+|..|A--  --...|        |.|
+|.....|--|.B..|        |.|
+|.CD..|..|..E.|        |.|
+--..FG|...HI.--        |.|
+ |J..K...|L..|   ------|.|
+ |.MN.|..|..O| --|.....|.|
+ |.P.Q|--|.R.| |.+.....|.|
+ |.......|..-- |-|.....|.|
+ ----.S..|.--  |.+.....+.|
+    ---.--.|   |-|.....|--
+     |.T...|   |.+.....|
+     |>.|..|   --|.....|
+     -------     -------
+end
+
+stage: Push T into the {right} room first, because the gap next to T has to stay clear. Then make room there.
+T rrruuuu
+R u
+O uu
+I u
+H lll
+
+stage: In the {left} room, line the boulders up so that a two by three area stays open where boulders can be turned. These four moves decide the level.
+K ll
+N d
+F u
+G u
+
+stage: Nudge C {up} and back to get behind A, and send A out. One push onto the trap square is enough each time: the boulder rolls on into the nearest open hole. Then F goes through the open area, followed by D and C.
+C ud
+A uuur*
+F dduuuuuuur*
+C u
+D ruuuuur*
+C rruuuur*
+
+stage: Clear the rest of the {left} room.
+N uuuuuuuuur*
+P ruuuuuuuuur*
+M ruuuuuuuur*
+K uuuruuuur*
+J uuurruuuur*
+
+stage: Now the middle and {right} rooms. T can only be pushed from behind, so come at it through the room with the stairs.
+H dllluuuuuuur*
+R d
+L ullldllluuuuuuur*
+T uuullldllluuuuuuur*
+R luuullldllluuuuuuur*
+B r
+I dddluullldllluuuuuuur*
+E lldllldllluuuuuuur*
+B dlldllldllluuuuuuur*
+G ddluuuuuuur*
+Q uuluuuuuuur*
+
+done: All eighteen holes are filled. O and S are spare; check under S for objects. The zoo and the prize closets are through the door at the far end of the corridor.

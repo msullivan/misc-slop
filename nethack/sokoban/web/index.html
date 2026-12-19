@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sokoban cheat guide</title>
+<meta name="claude:search" content="Push-by-push solutions for the eight Sokoban levels of NetHack 5.0, each in the four mirrored orientations the game can produce. Pick the map that matches your screen, then step through the pushes on a text map that shows which boulder to move next and where to stand. A walkthrough or spoiler for the NetHack Sokoban branch, adapted to the rolling boulder traps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a picker strip on top, then a terminal-style map that stays
+   put on the left while the list of pushes scrolls beside it. */
+:root {
+  --bg: #eceee7;
+  --panel: #fafbf6;
+  --ink: #1b221f;
+  --muted: #5f6b65;
+  --line: #d0d6cc;
+  --wall: #88948c;
+  --hole: #96560f;
+  --trap: #7438c8;
+  --hero: #08766b;
+  --accent: #c24a14;
+  --accent-ink: #ffffff;
+  --font-display: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-map: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111512;
+    --panel: #191f1b;
+    --ink: #e3e8e2;
+    --muted: #909c94;
+    --line: #2d362f;
+    --wall: #5f6c64;
+    --hole: #dba24c;
+    --trap: #c4a4ff;
+    --hero: #5fdfcc;
+    --accent: #ef8a4d;
+    --accent-ink: #1b110a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111512;
+  --panel: #191f1b;
+  --ink: #e3e8e2;
+  --muted: #909c94;
+  --line: #2d362f;
+  --wall: #5f6c64;
+  --hole: #dba24c;
+  --trap: #c4a4ff;
+  --hero: #5fdfcc;
+  --accent: #ef8a4d;
+  --accent-ink: #1b110a;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 var(--font-body);
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+
+.top { padding: 28px 0 8px; }
+h1 {
+  font: 700 28px/1.15 var(--font-display);
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+
+/* ---- picker ---- */
+.picker { padding: 18px 0 8px; display: flex; flex-direction: column; gap: 12px; }
+.floors { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.floors button, .seg button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 6px 14px;
+  border-radius: 6px;
+  font: 500 14px/1.3 var(--font-display);
+}
+.floors button[aria-pressed="true"], .seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+.hint { margin: 0; color: var(--muted); font-size: 14px; }
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.thumb {
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+  min-width: 0;
+  padding: 10px 10px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: left;
+}
+.thumb:hover { border-color: var(--muted); }
+.thumb[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.thumb pre {
+  margin: 0;
+  font: 500 clamp(7px, 1.9vw, 10px)/1.12 var(--font-map);
+  color: var(--ink);
+  overflow: hidden;
+  max-width: 100%;
+}
+.thumb .cap { font: 500 12px/1.3 var(--font-display); color: var(--muted); }
+.thumb .cap b { color: var(--ink); font-weight: 700; }
+
+/* ---- board and steps ---- */
+.work {
+  display: grid;
+  grid-template-columns: 408px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 20px 0 8px;
+}
+.board-panel {
+  position: sticky; top: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px 14px;
+  display: flex; flex-direction: column; gap: 12px;
+  min-width: 0;
+}
+.board-panel h2 {
+  margin: 0;
+  font: 700 17px/1.3 var(--font-display);
+  display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline;
+}
+.board-panel h2 span { font-weight: 400; font-size: 13px; color: var(--muted); }
+#board {
+  margin: 0;
+  font: 500 clamp(13px, 3.1vw, 20px)/1.18 var(--font-map);
+  overflow-x: auto;
+  color: var(--ink);
+}
+#board .wall { color: var(--wall); font-weight: 400; }
+#board .floor { color: var(--line); }
+#board .hole { color: var(--hole); font-weight: 700; }
+#board .trap { color: var(--trap); font-weight: 700; }
+#board .stairs, #board .door, #board .scroll { color: var(--muted); }
+#board .boulder { font-weight: 700; }
+#board .hero { color: var(--hero); font-weight: 700; }
+#board .stand { box-shadow: inset 0 0 0 1.5px var(--hero); border-radius: 3px; }
+#board .next { background: var(--accent); color: var(--accent-ink); border-radius: 3px; }
+
+#next { margin: 0; min-height: 3em; font-size: 15px; }
+#next b { font-family: var(--font-display); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.controls button {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 7px 14px;
+  font: 500 14px/1.3 var(--font-display);
+}
+.controls button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.controls button.quiet { border-color: transparent; background: none; color: var(--muted); text-decoration: underline; padding: 7px 4px; }
+.controls button:disabled { opacity: 0.45; cursor: default; }
+#count { font: 400 13px/1.3 var(--font-display); color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+.progress { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+#bar { height: 100%; width: 0; background: var(--accent); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.seg button { padding: 3px 9px; font-size: 13px; color: var(--ink); }
+.seg button[aria-pressed="true"] { color: var(--bg); }
+.legend {
+  margin: 0; padding: 10px 0 0; list-style: none;
+  border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 14px;
+  font-size: 13px; color: var(--muted);
+}
+.legend code { font: 700 14px/1 var(--font-map); color: var(--ink); margin-right: 6px; }
+.legend .hole { color: var(--hole); }
+.legend .trap { color: var(--trap); }
+.legend .hero { color: var(--hero); }
+.legend li.wide { grid-column: 1 / -1; }
+
+.steps { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.stage {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 18px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.stage.active { border-left-color: var(--accent); }
+.stage p { margin: 0; max-width: 65ch; }
+.stage .num { font: 700 14px/1 var(--font-display); color: var(--muted); margin-right: 8px; }
+.moves { display: flex; flex-direction: column; gap: 2px; }
+.line { display: flex; gap: 12px; align-items: baseline; font: 400 16px/1.5 var(--font-map); }
+.line .letter { font-weight: 700; flex: none; width: 1ch; }
+.line .pushes { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 2px; min-width: 0; }
+.p {
+  border: 0; background: none; padding: 2px 2px; margin: 0;
+  font: inherit; border-radius: 3px; min-width: 1.25ch; text-align: center;
+  scroll-margin: 16px 0 28px;
+}
+.p.gap { margin-left: 0.7ch; }
+.p:hover { background: var(--line); }
+.p.done { color: var(--muted); }
+.p.cur { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.mark { color: var(--trap); font-weight: 700; }
+.mark.fill { color: var(--hole); }
+.done-note { margin: 0; color: var(--muted); max-width: 65ch; }
+
+/* ---- notes ---- */
+.notes {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px 32px;
+  padding: 28px 0 48px; margin-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.notes h2 { font: 700 14px/1.3 var(--font-display); margin: 0 0 6px; }
+.notes p { margin: 0 0 8px; color: var(--muted); max-width: 60ch; }
+.notes code { font: 700 0.95em var(--font-map); color: var(--ink); }
+
+@media (max-width: 860px) {
+  .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .board-panel { top: 0; border-radius: 0 0 10px 10px; margin: 0 -20px; padding: 12px 20px; gap: 8px; border-width: 0 0 1px; }
+  .legend, .board-panel .seg { display: none; }
+  #next { min-height: 0; }
+  .p { scroll-margin-top: calc(var(--sticky-h, 0px) + 16px); }
+  h1 { font-size: 23px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #bar { transition: width 0.15s ease-out; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Sokoban cheat guide</h1>
+    <p class="lede">Push-by-push solutions for all eight NetHack 5.0 Sokoban maps, in each of the four ways the game can flip them.</p>
+  </header>
+
+  <section class="picker" aria-label="Choose your level">
+    <div class="floors" id="floors"></div>
+    <p class="hint">Pick the map that matches your screen. Each level has two possible maps, and each can turn up four ways round.</p>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+
+  <main class="work">
+    <section class="board-panel" id="board-panel" aria-label="Map">
+      <h2 id="board-title"></h2>
+      <pre id="board"></pre>
+      <p id="next" aria-live="polite"></p>
+      <div class="controls">
+        <button id="back" type="button">&larr; Back</button>
+        <button id="fwd" type="button" class="primary">Push &rarr;</button>
+        <button id="restart" type="button" class="quiet">Start over</button>
+        <span id="count"></span>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="seg" id="notation"><span>Show pushes as</span></div>
+      <ul class="legend">
+        <li><code>A</code>boulder, by name</li>
+        <li><code class="hero">@</code>you</li>
+        <li><code class="hole">^</code>hole or pit</li>
+        <li><code>&lt; &gt;</code>stairs</li>
+        <li class="wide"><code class="trap">~</code>rolling boulder trap (a <code>^</code> in the game)</li>
+        <li class="wide"><code class="trap">~</code>after a push: the boulder rolls on by itself</li>
+        <li class="wide"><code class="hole">*</code>after a push: it fills a hole and is gone</li>
+      </ul>
+    </section>
+
+    <section class="steps" id="steps" aria-label="Pushes"></section>
+  </main>
+
+  <section class="notes">
+    <div>
+      <h2>What NetHack 5.0 changed</h2>
+      <p>Every level now has a rolling boulder trap on the square before the holes. Push a boulder onto it and the boulder rolls down the corridor by itself into the nearest open hole. The first level has two, one for each leg of its pits.</p>
+      <p>The wiki solutions were written before that, so their move lists are longer than you need. These are the same solutions cut down to the pushes 5.0 asks for.</p>
+    </div>
+    <div>
+      <h2>Two things to watch</h2>
+      <p>On levels 2 to 4, keep spare boulders off the trap once the holes are full. A boulder with no hole to fall into rolls to the far end of the corridor and can block the way out.</p>
+      <p>Boulders never move diagonally here, and you cannot squeeze diagonally between two boulders or a boulder and a wall. The square outlined on the map is where you have to stand for the next push.</p>
+    </div>
+    <div>
+      <h2>Where this comes from</h2>
+      <p>Maps and rules are from the NetHack 5.0.0 source (<code>dat/soko*.lua</code>, <code>hack.c</code>, <code>trap.c</code>). The game mirrors a level left-right and top-bottom, each half the time, and never turns it a quarter turn.</p>
+      <p>Solutions are from the <a href="https://nethackwiki.com/wiki/Sokoban" id="wiki-link">NetHack wiki</a>. Each one was replayed push by push in a simulator, in all four orientations, to check that every push is possible and the level ends solved.</p>
+    </div>
+  </section>
+</div>
+
+<script src="levels.js"></script>
+<script>
+(function () {
+  "use strict";
+  const LEVELS = window.SOKO_LEVELS;
+  const ORIENTS = [
+    { id: "wiki", name: "as on the wiki", h: false, v: false },
+    { id: "flip-h", name: "mirrored left-right", h: true, v: false },
+    { id: "flip-v", name: "mirrored top-bottom", h: false, v: true },
+    { id: "rot-180", name: "rotated 180°", h: true, v: true },
+  ];
+  const DELTA = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
+  const WORD = { u: "up", d: "down", l: "left", r: "right" };
+  const NOTATIONS = [
+    { id: "udlr", label: "l r u d", map: { u: "u", d: "d", l: "l", r: "r" } },
+    { id: "arrows", label: "← → ↑ ↓", map: { u: "↑", d: "↓", l: "←", r: "→" } },
+    { id: "hjkl", label: "h j k l", map: { u: "k", d: "j", l: "h", r: "l" } },
+  ];
+  const SWAP_H = { l: "r", r: "l" };
+  const SWAP_V = { u: "d", d: "u" };
+  const WORDS_H = { left: "right", right: "left", west: "east", east: "west" };
+  const WORDS_V = {
+    up: "down", down: "up", top: "bottom", bottom: "top", upper: "lower",
+    lower: "upper", above: "below", below: "above", north: "south", south: "north",
+  };
+  const STORE = "sokoban-cheat-guide-v1";
+  const $ = (id) => document.getElementById(id);
+
+  // ---- saved conveniences: where you were in each guide, and the notation
+  let saved = { pos: {}, notation: "udlr" };
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (raw && typeof raw === "object") {
+      saved = { pos: raw.pos || {}, notation: raw.notation || "udlr" };
+    }
+  } catch (e) { /* storage is optional */ }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch (e) { /* optional */ }
+  }
+
+  // ---- flipping: the data holds each level unflipped
+  function flipText(text, o) {
+    return text.replace(/\{([^}]*)\}/g, (_, words) => words.split(" ").map((word) => {
+      const low = word.toLowerCase();
+      let out = low;
+      if (o.h && WORDS_H[low]) out = WORDS_H[low];
+      else if (o.v && WORDS_V[low]) out = WORDS_V[low];
+      return word[0] === word[0].toUpperCase() ? out[0].toUpperCase() + out.slice(1) : out;
+    }).join(" "));
+  }
+
+  function makeView(level, o) {
+    const fx = (x) => (o.h ? level.w - 1 - x : x);
+    const fy = (y) => (o.v ? level.h - 1 - y : y);
+    const fd = (d) => {
+      if (o.h && SWAP_H[d]) d = SWAP_H[d];
+      if (o.v && SWAP_V[d]) d = SWAP_V[d];
+      return d;
+    };
+    const rows = level.rows.map((r) => (o.h ? [...r].reverse() : [...r]));
+    if (o.v) rows.reverse();
+    const steps = [];
+    const stages = level.stages.map((stage, si) => ({
+      text: flipText(stage.text, o),
+      moves: stage.moves.map(([letter, pushes]) => ({
+        letter,
+        pushes: pushes.map(([d, x, y, roll, fill, changes]) => {
+          const step = {
+            letter, d: fd(d), x: fx(x), y: fy(y), roll: !!roll, fill: !!fill,
+            changes: changes.map(([cx, cy, ch]) => [fx(cx), fy(cy), ch]),
+            stage: si, index: steps.length,
+          };
+          steps.push(step);
+          return step;
+        }),
+      })),
+    }));
+    return {
+      id: level.name + "-" + o.id, level, o, rows, steps, stages,
+      start: [fx(level.start[0]), fy(level.start[1])],
+      done: flipText(level.done, o),
+    };
+  }
+
+  // The map after k pushes, plus where the hero is standing.
+  function boardAt(view, k) {
+    const rows = view.rows.map((r) => r.slice());
+    for (let i = 0; i < k; i++) {
+      for (const [x, y, ch] of view.steps[i].changes) rows[y][x] = ch;
+    }
+    const hero = k === 0 ? view.start : [view.steps[k - 1].x, view.steps[k - 1].y];
+    return { rows, hero };
+  }
+
+  function plainMap(view) {
+    return view.rows.map((r) => r.map((c) => (/[A-Z]/.test(c) ? "0" : c === "~" ? "^" : c))
+      .join("").replace(/\s+$/, "")).join("\n");
+  }
+
+  const KIND = { "-": "wall", "|": "wall", ".": "floor", "^": "hole", "~": "trap",
+                 "<": "stairs", ">": "stairs", "+": "door", "?": "scroll" };
+
+  // ---- state
+  let view = null;
+  let k = 0;
+  let pushButtons = [];
+  let stageEls = [];
+  let floor = 3;
+  const viewCache = {};
+  function getView(level, o) {
+    const id = level.name + "-" + o.id;
+    return viewCache[id] || (viewCache[id] = makeView(level, o));
+  }
+  function notation() {
+    return (NOTATIONS.find((n) => n.id === saved.notation) || NOTATIONS[0]).map;
+  }
+
+  // ---- picker
+  function renderFloors() {
+    const box = $("floors");
+    box.textContent = "";
+    for (let f = 1; f <= 4; f++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "Level " + f;
+      b.setAttribute("aria-pressed", String(f === floor));
+      b.addEventListener("click", () => { floor = f; renderFloors(); renderThumbs(); });
+      box.appendChild(b);
+    }
+  }
+
+  function renderThumbs() {
+    const box = $("thumbs");
+    box.textContent = "";
+    for (const level of LEVELS.filter((l) => l.order === floor)) {
+      for (const o of ORIENTS) {
+        const v = getView(level, o);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "thumb";
+        b.setAttribute("aria-pressed", String(view && v.id === view.id));
+        b.setAttribute("aria-label", "Level " + level.name + ", " + o.name);
+        const pre = document.createElement("pre");
+        pre.textContent = plainMap(v);
+        const cap = document.createElement("span");
+        cap.className = "cap";
+        const name = document.createElement("b");
+        name.textContent = level.name;
+        cap.append(name, " " + o.name);
+        b.append(pre, cap);
+        b.addEventListener("click", () => select(v.id, true));
+        box.appendChild(b);
+      }
+    }
+  }
+
+  // ---- the list of pushes
+  function renderSteps() {
+    const box = $("steps");
+    box.textContent = "";
+    pushButtons = [];
+    stageEls = [];
+    const note = notation();
+    view.stages.forEach((stage, si) => {
+      const sec = document.createElement("section");
+      sec.className = "stage";
+      const p = document.createElement("p");
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = String(si + 1);
+      p.append(num, stage.text);
+      const moves = document.createElement("div");
+      moves.className = "moves";
+      for (const move of stage.moves) {
+        const line = document.createElement("div");
+        line.className = "line";
+        const letter = document.createElement("span");
+        letter.className = "letter";
+        letter.textContent = move.letter;
+        const pushes = document.createElement("span");
+        pushes.className = "pushes";
+        let run = 0;  // pushes in groups of four; a roll ends a group
+        move.pushes.forEach((step, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "p" + (i && run % 4 === 0 ? " gap" : "");
+          run = step.roll ? 0 : run + 1;
+          b.textContent = note[step.d];
+          b.title = "Push " + step.letter + " " + WORD[step.d];
+          b.addEventListener("click", () => go(step.index, false));
+          pushes.appendChild(b);
+          pushButtons.push(b);
+          if (step.roll) pushes.appendChild(mark("~", "mark"));
+          if (step.fill) pushes.appendChild(mark("*", "mark fill"));
+        });
+        line.append(letter, pushes);
+        moves.appendChild(line);
+      }
+      sec.append(p, moves);
+      box.appendChild(sec);
+      stageEls.push(sec);
+    });
+    const done = document.createElement("p");
+    done.className = "done-note";
+    done.textContent = view.done;
+    box.appendChild(done);
+  }
+  function mark(text, cls) {
+    const s = document.createElement("span");
+    s.className = cls;
+    s.textContent = text;
+    return s;
+  }
+
+  // ---- the map
+  function renderBoard() {
+    const { rows, hero } = boardAt(view, k);
+    const step = view.steps[k];
+    let stand = null;
+    if (step) {
+      const [dx, dy] = DELTA[step.d];
+      stand = [step.x - dx, step.y - dy];
+    }
+    const frag = document.createDocumentFragment();
+    rows.forEach((row, y) => {
+      let end = row.length;
+      while (end > 0 && row[end - 1] === " ") end--;
+      for (let x = 0; x < end; x++) {
+        let ch = row[x];
+        let cls = KIND[ch] || (/[A-Z]/.test(ch) ? "boulder" : "");
+        if (hero[0] === x && hero[1] === y) { ch = "@"; cls = "hero"; }
+        if (step && step.x === x && step.y === y) cls += " next";
+        if (stand && stand[0] === x && stand[1] === y) cls += " stand";
+        const s = document.createElement("span");
+        if (cls) s.className = cls;
+        s.textContent = ch;
+        frag.appendChild(s);
+      }
+      frag.appendChild(document.createTextNode("\n"));
+    });
+    const board = $("board");
+    board.textContent = "";
+    board.appendChild(frag);
+  }
+
+  function describe(step) {
+    const hole = view.level.hole;
+    const frag = document.createDocumentFragment();
+    const b = document.createElement("b");
+    b.textContent = step.letter;
+    frag.append("Stand on the outlined square and push ", b, " " + WORD[step.d] + ".");
+    if (step.roll && step.fill) frag.append(" It rolls on into the nearest open " + hole + ".");
+    else if (step.roll) frag.append(" It rolls on until it meets the wall.");
+    else if (step.fill) frag.append(" It fills the " + hole + ".");
+    return frag;
+  }
+
+  function update(scroll) {
+    const n = view.steps.length;
+    renderBoard();
+    pushButtons.forEach((b, i) => {
+      b.classList.toggle("done", i < k);
+      b.classList.toggle("cur", i === k);
+    });
+    const active = k < n ? view.steps[k].stage : -1;
+    stageEls.forEach((el, i) => el.classList.toggle("active", i === active));
+    const next = $("next");
+    next.textContent = "";
+    next.append(k < n ? describe(view.steps[k]) : "Solved. " + view.done);
+    $("count").textContent = k + " of " + n + " pushes";
+    $("bar").style.width = (n ? (100 * k) / n : 0) + "%";
+    $("back").disabled = k === 0;
+    $("fwd").disabled = k === n;
+    $("restart").disabled = k === 0;
+    if (scroll && pushButtons.length) {
+      pushButtons[Math.min(k, n - 1)].scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function go(to, scroll) {
+    k = Math.max(0, Math.min(view.steps.length, to));
+    saved.pos[view.id] = k;
+    save();
+    update(scroll);
+  }
+
+  function select(id, fromUser) {
+    const level = LEVELS.find((l) => id.startsWith(l.name + "-"));
+    const o = level && ORIENTS.find((x) => id === level.name + "-" + x.id);
+    if (!o) return false;
+    view = getView(level, o);
+    floor = level.order;
+    k = Math.max(0, Math.min(view.steps.length, saved.pos[view.id] | 0));
+    const title = $("board-title");
+    title.textContent = "Level " + level.name + " ";
+    const sub = document.createElement("span");
+    sub.textContent = o.name;
+    title.appendChild(sub);
+    $("wiki-link").href = level.wiki;
+    renderFloors();
+    renderThumbs();
+    renderSteps();
+    update(false);
+    if (fromUser && location.hash !== "#" + id) location.hash = id;
+    return true;
+  }
+
+  function renderNotation() {
+    const box = $("notation");
+    box.querySelectorAll("button").forEach((b) => b.remove());
+    for (const n of NOTATIONS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = n.label;
+      b.setAttribute("aria-pressed", String(n.id === saved.notation));
+      b.addEventListener("click", () => {
+        saved.notation = n.id;
+        save();
+        renderNotation();
+        renderSteps();
+        update(false);
+      });
+      box.appendChild(b);
+    }
+  }
+
+  // ---- wiring
+  $("back").addEventListener("click", () => go(k - 1, true));
+  $("fwd").addEventListener("click", () => go(k + 1, true));
+  $("restart").addEventListener("click", () => go(0, true));
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowRight") { go(k + 1, true); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { go(k - 1, true); e.preventDefault(); }
+  });
+  window.addEventListener("hashchange", () => {
+    const id = location.hash.slice(1);
+    if (view && id !== view.id) select(id, false);
+  });
+  if (window.ResizeObserver) {
+    const panel = $("board-panel");
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty("--sticky-h", panel.offsetHeight + "px");
+    }).observe(panel);
+  }
+
+  renderNotation();
+  if (!select(location.hash.slice(1), false)) select("3b-wiki", false);
+})();
+</script>
+</body>
+</html>

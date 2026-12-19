@@ -1,0 +1,66 @@
+# Sokoban level 4a: NetHack 5.0.0 dat/soko1-1.lua, with the
+# solution from the NetHack wiki adapted to the rolling boulder traps.
+# Letters are boulders, ^ holes, ~ rolling boulder traps, > where you arrive.
+# Direction words in {braces} are swapped when the level is flipped.
+level: 4a
+file: soko1-1.lua
+order: 4
+hole: hole
+wiki: https://nethackwiki.com/wiki/Sokoban_Level_4a
+
+map:
+--------------------------
+|>.....^~^^^^^^^^^^^^^^^.|
+|.......|---------------.|
+-------.------         |.|
+ |...........|         |.|
+ |.A.B.C.D.E.|         |.|
+--------.-----         |.|
+|...F.G..H.I.|         |.|
+|...J........|         |.|
+-----.--------   ------|.|
+ |..K.L.M...|  --|.....|.|
+ |.....N....|  |.+.....|.|
+ |.O.P...Q.|-  |-|.....|.|
+-------.----   |.+.....+.|
+|..R.....|     |-|.....|--
+|........|     |.+.....|
+|...|-----     --|.....|
+-----            -------
+end
+
+stage: Call the four rooms 1 to 4, counting from the holes: room 1 holds A to E, room 2 F to J, room 3 K to Q and room 4 R. Park some boulders from room 3 in room 4 and open a path.
+K l
+N rrr
+R rrr
+P rrdddllllur
+F ll
+J rddddrrdddlllllu
+
+stage: Push G and H aside so that boulders from room 1 can come through into rooms 3 and 4.
+G ll
+H ll
+D ldddlllddddr
+C rdddlllddd
+
+stage: Start filling holes. H goes straight into the first hole, which sits before the trap. Every boulder after it is pushed to that same square and then one square {right} onto the trap. One push onto the trap square is enough each time: the boulder rolls on into the nearest open hole. Clear most of rooms 2 and 3.
+H ruuuluuu*
+G rrrruuuluuur*
+F rrrrrruuuluuur*
+I llluuuluuur*
+C uuuurrruuuluuur*
+K rruuurrruuuluuur*
+L luuurrruuuluuur*
+M llluuurrruuuluuur*
+N llllluuuurrruuuluuur*
+
+stage: Finish with what is left in room 4 and room 1. The room 1 boulders go round through room 3.
+R ruuuulluuurrruuuluuur*
+P rrruuuulluuurrruuuluuur*
+J rrrrruuuulluuurrruuuluuur*
+D rdddlllllurrrrruuuulluuurrruuuluuur*
+B rrrdddlllddduuuurrruuuluuur*
+A rrrrrdddlllddduuuurrruuuluuur*
+E llldddlllddduuuurrruuuluuur*
+
+done: All sixteen holes are filled. O and Q are spare; check under them for objects. The zoo and the prize closets are through the door at the far end of the corridor.

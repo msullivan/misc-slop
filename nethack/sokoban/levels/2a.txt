@@ -1,0 +1,71 @@
+# Sokoban level 2a: NetHack 5.0.0 dat/soko3-2.lua, with the
+# solution from the NetHack wiki adapted to the rolling boulder traps.
+# Letters are boulders, ^ holes, ~ rolling boulder traps, > where you arrive.
+# Direction words in {braces} are swapped when the level is flipped.
+level: 2a
+file: soko3-2.lua
+order: 2
+hole: hole
+wiki: https://nethackwiki.com/wiki/Sokoban_Level_2a
+
+map:
+ ----          -----------
+-|.>|-------   |.........|
+|..........|   |.........|
+|.A-----B-.|   |.........|
+|..|...|.C.|   |....<....|
+|.D.E....F-|   |.........|
+|.G..H..|..|   |.........|
+|.----I.--.|   |.........|
+|..J...K.|.--  |.........|
+|.---L-...M.------------+|
+|...|..N-.O~^^^^^^^^^^^^.|
+|..P......----------------
+----|..|..|
+    -------
+end
+
+stage: The key to this level is being able to walk all the way round the single block of wall beside N. F, K and M are in the way of that at the start. First make space {above} F. B comes {down} for now and moves away again shortly.
+B dd
+C l
+
+stage: Move P out of the way, drop O into the first hole, and shift N and M so that you can get to F.
+P rrru
+O r*
+N d
+M l
+
+stage: Free the space around the block of wall.
+F u
+B ll
+K d
+
+stage: Clear this half of the level: M, N, K, L, P, I and J. Each boulder goes round the block of wall and onto the trap square. One push onto the trap square is enough each time: the boulder rolls on into the nearest open hole.
+M rdr*
+N lllllrrrrrrruu
+K dd
+N rdr*
+L dd
+P r
+K rruurdr*
+P drruurdr*
+L lllrrrrrrruurdr*
+I drdddrruurdr*
+J rrrrdddrruurdr*
+
+stage: Get into the space {above} B.
+A u
+G r
+D u
+E r
+
+stage: Finish with B, E, H and G.
+B dddrdddrruurdr*
+E rdddrdddrruurdr*
+H rrdddddrruurdr*
+G rrrrdddddrruurdr*
+
+stage: All twelve holes are filled. To reopen the walk between the two staircases, push A one square {right}.
+A r
+
+done: A, C, D and F are spare. C and F are stuck where they are.

@@ -1,0 +1,54 @@
+# Sokoban level 2b: NetHack 5.0.0 dat/soko3-1.lua, with the
+# solution from the NetHack wiki adapted to the rolling boulder traps.
+# Letters are boulders, ^ holes, ~ rolling boulder traps, > where you arrive.
+# Direction words in {braces} are swapped when the level is flipped.
+level: 2b
+file: soko3-1.lua
+order: 2
+hole: hole
+wiki: https://nethackwiki.com/wiki/Sokoban_Level_2b
+
+map:
+-----------       -----------
+|....|....|--     |.........|
+|..AB|CD...>|     |.........|
+|.....E...|--     |.........|
+|....|....|       |....<....|
+|-.---------      |.........|
+|..F.|.....|      |.........|
+|.GH.|I.J.K|      |.........|
+|..L.....M.|      |.........|
+|.NOP|Q..R.|---------------+|
+|....|..S.T~^^^^^^^^^^^^^^^.|
+-----------------------------
+end
+
+stage: The level is four rooms; you start in the {upper right} one. Open a way through to the {lower right} room by parking boulders in the rooms before it.
+E lllrrrrru
+G uuuuu
+N uuuuuur
+L rrrrr
+
+stage: Clear the {lower right} room except for I and Q. One push onto the trap square is enough each time: the boulder rolls on into the nearest open hole.
+R r
+T r*
+S rrr*
+M ddrr*
+R dr*
+K dddr*
+L rrddr*
+J dddrrr*
+
+stage: Clear the {lower left} room except for F.
+O urrrrrrrddr*
+P urrrrrrddr*
+H ldrrrrrrrrddr*
+
+stage: Clear the {upper left} room except for B, then finish with Q and I.
+G ddddddrrrrrrrrddr*
+N ldddddrrrrrrrrddr*
+A ddlddddrrrrrrrrddr*
+Q ulllrrrrrrrddr*
+I dlllrrrrrrrddr*
+
+done: All fifteen holes are filled. B, C, D, E and F are spare.

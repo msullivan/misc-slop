@@ -1,0 +1,49 @@
+# Sokoban level 1a: NetHack 5.0.0 dat/soko4-2.lua, with the
+# solution from the NetHack wiki adapted to the rolling boulder traps.
+# Letters are boulders, ^ pits, ~ rolling boulder traps, > where you arrive.
+# Direction words in {braces} are swapped when the level is flipped.
+level: 1a
+file: soko4-2.lua
+order: 1
+hole: pit
+wiki: https://nethackwiki.com/wiki/Sokoban_Level_1a
+
+map:
+-------- ------
+|<|>...|-|....|
+|^|-.AB....C..|
+|^||..DE|.F.G.|
+|^||....|.....|
+|^|-----|H-----
+|^|    |......|
+|~-----|......|
+|^^^^^~IJKL...|
+|??|---|......|
+----   --------
+end
+
+stage: Open the way into the {lower right} room.
+A d
+B rrrr
+H dd
+
+stage: Empty the {lower right} room into the row of pits. One push onto the trap square is enough each time: the boulder rolls on into the nearest open pit.
+J u
+I l*
+L u
+K lll*
+L dllll*
+H dlll*
+J dll*
+
+stage: The row is full now, so a boulder pushed onto that trap rolls the whole way to the corner. Walk round behind it over the filled pits (pick up the two scrolls of earth while you are there) and push it once {up}: the second trap sends it into the next pit of the column. Clear the {upper right} room this way.
+F r
+B ddlddddlllu*
+G dlllddddlllu*
+F lldddddlllu*
+C ddllddddlllu*
+
+stage: One boulder from the first room fills the last pit.
+E urrrddlddddlllu*
+
+done: All ten pits are filled; walk along the column to the stairs. A and D are spare.
